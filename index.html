@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Learning Visual Lab — Interactive Architecture Simulator</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">AI</div>
+      <div>
+        <h1>Deep Learning Visual Lab</h1>
+        <p class="subtitle">Interactive Classroom Sandbox: Backprop · Self-Attention · Convolution</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="guide-toggle" class="btn btn-ghost" type="button">Teacher Guide</button>
+      <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Toggle color theme">Light Mode</button>
+    </div>
+  </header>
+
+  <aside id="guide-drawer" class="guide-drawer hidden" aria-label="Teacher Classroom Guide">
+    <div class="guide-content">
+      <div class="guide-header">
+        <h2>Classroom Facilitation Guide</h2>
+        <button id="guide-close" class="btn btn-ghost" type="button">Close ✕</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Neural Network Lab</h3>
+          <p>Demonstrate how forward activations compute MSE loss and how backpropagation adjusts weights proportionally to the learning rate.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. Transformer Lab</h3>
+          <p>Show how Query-Key dot products connect pronouns (like <em>"it"</em>) to context words, and why dividing by √d<sub>k</sub> stabilizes Softmax.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. CNN Explorer</h3>
+          <p>Step cell-by-cell through a 3×3 kernel to connect dot-product math with edge detection, ReLU clipping, and 2×2 Max-Pooling.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <nav class="tab-nav" role="tablist" aria-label="Simulation Labs">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="nn" type="button">
+      <span class="tab-num">01</span> Neural Network &amp; Backprop
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="transformer" type="button">
+      <span class="tab-num">02</span> Transformer Self-Attention
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="cnn" type="button">
+      <span class="tab-num">03</span> CNN Convolution &amp; Max-Pooling
+    </button>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== LAB 1: NEURAL NETWORK ==================== -->
+    <section id="panel-nn" class="tab-panel active" role="tabpanel">
+      <div class="panel-intro">
+        <div>
+          <h2>Neural Network &amp; Backpropagation Sandbox</h2>
+          <p>2-2-1 Sigmoid network. Adjust inputs and learning rate, then step through forward and backward passes to watch weights converge.</p>
+        </div>
+        <div class="challenge-pill">
+          <strong>Try This:</strong> Set Target = 1, Learning Rate = 0.8, click <em>Train 50 Steps</em>, then compare convergence with Learning Rate = 4.5.
+        </div>
+      </div>
+
+      <div class="grid-nn">
+        <div class="card controls-card">
+          <h3>Parameters &amp; Controls</h3>
+          <div id="nn-error" class="alert hidden" role="alert"></div>
+
+          <div class="control-group">
+            <label for="nn-x1">Input x<sub>1</sub> (0.0 – 1.0)</label>
+            <div class="input-row">
+              <input id="nn-x1" type="range" min="0" max="1" step="0.05" value="0.8" />
+              <input id="nn-x1-num" type="number" min="0" max="1" step="0.05" value="0.8" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="nn-x2">Input x<sub>2</sub> (0.0 – 1.0)</label>
+            <div class="input-row">
+              <input id="nn-x2" type="range" min="0" max="1" step="0.05" value="0.2" />
+              <input id="nn-x2-num" type="number" min="0" max="1" step="0.05" value="0.2" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="nn-target">Target Output (y)</label>
+            <select id="nn-target">
+              <option value="1" selected>1 (Active / Positive Class)</option>
+              <option value="0">0 (Inactive / Negative Class)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="nn-lr">Learning Rate η (0.01 – 5.0)</label>
+            <div class="input-row">
+              <input id="nn-lr" type="range" min="0.05" max="5" step="0.05" value="0.8" />
+              <input id="nn-lr-num" type="number" min="0.01" max="5" step="0.05" value="0.8" />
+            </div>
+          </div>
+
+          <div class="btn-grid">
+            <button id="nn-btn-forward" class="btn btn-secondary" type="button">Forward Pass</button>
+            <button id="nn-btn-step" class="btn btn-primary" type="button">1 Backprop Step</button>
+            <button id="nn-btn-train" class="btn btn-accent" type="button">Train 50 Steps</button>
+            <button id="nn-btn-reset" class="btn btn-ghost" type="button">Reset Weights</button>
+          </div>
+
+          <div class="metrics-strip">
+            <div class="metric">
+              <span>Step</span>
+              <strong id="nn-epoch">0</strong>
+            </div>
+            <div class="metric">
+              <span>Prediction ŷ</span>
+              <strong id="nn-pred-val">0.000</strong>
+            </div>
+            <div class="metric">
+              <span>MSE Loss</span>
+              <strong id="nn-loss-val">0.000</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card visual-card">
+          <div class="card-header">
+            <h3>Live Architecture Graph</h3>
+            <span class="legend">
+              <i class="dot pos"></i> Positive Weight
+              <i class="dot neg"></i> Negative Weight
+            </span>
+          </div>
+          <svg id="nn-svg" viewBox="0 0 620 340" class="nn-svg" role="img" aria-label="2-2-1 Neural Network Diagram"></svg>
+        </div>
+
+        <div class="card chart-card">
+          <h3>MSE Loss Curve</h3>
+          <canvas id="nn-loss-chart" width="420" height="190"></canvas>
+        </div>
+
+        <div class="card math-card">
+          <h3>Live Step-by-Step Math Inspector</h3>
+          <pre id="nn-math" class="math-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 2: TRANSFORMER ==================== -->
+    <section id="panel-transformer" class="tab-panel" role="tabpanel">
+      <div class="panel-intro">
+        <div>
+          <h2>Transformer Self-Attention Visualizer</h2>
+          <p>Explore Scaled Dot-Product Attention: Attention(Q, K, V) = softmax(QK<sup>T</sup> / √d<sub>k</sub>)V using transparent 4D educational embeddings (d<sub>k</sub> = 4).</p>
+        </div>
+        <div class="challenge-pill">
+          <strong>Try This:</strong> Click <em>"it"</em> to see which noun receives the highest attention, then uncheck <em>Divide by √d<sub>k</sub></em> to see Softmax saturation.
+        </div>
+      </div>
+
+      <div class="card toolbar-card">
+        <div class="toolbar-row">
+          <div class="field grow">
+            <label for="tf-preset">Curated Classroom Examples</label>
+            <select id="tf-preset">
+              <option value="0">The animal didn't cross the street because it was tired</option>
+              <option value="1">The river bank was steep after heavy rain</option>
+              <option value="2">The teacher praised the student because she worked hard</option>
+            </select>
+          </div>
+          <div class="field grow-2">
+            <label for="tf-input">Or Enter Custom Sentence (2–10 words)</label>
+            <div class="inline-input">
+              <input id="tf-input" type="text" maxlength="100" placeholder="Type 2 to 10 words..." />
+              <button id="tf-btn-apply" class="btn btn-primary" type="button">Analyze</button>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar-row secondary-row">
+          <label class="checkbox-label">
+            <input id="tf-scale-toggle" type="checkbox" checked />
+            Scale dot products by √d<sub>k</sub> (√4 = 2)
+          </label>
+          <div class="temp-control">
+            <label for="tf-temp">Softmax Temperature: <strong id="tf-temp-val">0.5</strong></label>
+            <input id="tf-temp" type="range" min="0.2" max="2.5" step="0.1" value="0.5" />
+          </div>
+        </div>
+        <div id="tf-error" class="alert hidden" role="alert"></div>
+      </div>
+
+      <div class="grid-tf">
+        <div class="card">
+          <div class="card-header">
+            <h3>Interactive Attention Arcs (Click Any Query Token)</h3>
+            <span class="hint">Line thickness = Attention weight</span>
+          </div>
+          <div class="arc-stage">
+            <svg id="tf-arcs-svg" class="tf-arcs-svg"></svg>
+            <div id="tf-tokens" class="token-row"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Full N × N Attention Heatmap Matrix</h3>
+          <p class="hint">Rows = Query (Q), Columns = Key (K). Click any row to focus that token.</p>
+          <div id="tf-heatmap" class="heatmap-wrap"></div>
+        </div>
+
+        <div class="card math-card span-2">
+          <h3>Scaled Dot-Product Calculation Breakdown</h3>
+          <pre id="tf-math" class="math-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAB 3: CNN ==================== -->
+    <section id="panel-cnn" class="tab-panel" role="tabpanel">
+      <div class="panel-intro">
+        <div>
+          <h2>CNN Convolution &amp; Max-Pooling Explorer</h2>
+          <p>Click pixels on the 6×6 input image or edit the 3×3 filter kernel to trace valid convolution (stride 1), ReLU activation, and 2×2 Max-Pooling (stride 2).</p>
+        </div>
+        <div class="challenge-pill">
+          <strong>Try This:</strong> Pick <em>Vertical Edge</em> pattern with <em>Horizontal Edge</em> kernel—notice how the feature map drops near zero compared to the Vertical kernel.
+        </div>
+      </div>
+
+      <div class="card toolbar-card">
+        <div class="toolbar-row">
+          <div class="field">
+            <label for="cnn-pattern">Input Pattern (6×6)</label>
+            <select id="cnn-pattern">
+              <option value="vertical">Vertical Edge</option>
+              <option value="horizontal">Horizontal Edge</option>
+              <option value="cross">Cross (+)</option>
+              <option value="diagonal">Diagonal (/)</option>
+              <option value="clear">Blank (Draw Own)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cnn-kernel-preset">3×3 Kernel Preset</label>
+            <select id="cnn-kernel-preset">
+              <option value="vEdge">Vertical Edge (Prewitt)</option>
+              <option value="hEdge">Horizontal Edge (Prewitt)</option>
+              <option value="sharpen">Sharpen</option>
+              <option value="outline">Edge Outline (Laplacian)</option>
+              <option value="identity">Identity</option>
+            </select>
+          </div>
+          <label class="checkbox-label">
+            <input id="cnn-relu-toggle" type="checkbox" checked />
+            Apply ReLU: max(0, x)
+          </label>
+          <div class="scan-controls">
+            <button id="cnn-prev" class="btn btn-secondary" type="button">◀ Prev</button>
+            <button id="cnn-next" class="btn btn-secondary" type="button">Next ▶</button>
+            <button id="cnn-play" class="btn btn-primary" type="button">▶ Auto-Scan</button>
+            <button id="cnn-reset" class="btn btn-ghost" type="button">Reset</button>
+          </div>
+        </div>
+        <div id="cnn-error" class="alert hidden" role="alert"></div>
+      </div>
+
+      <div class="grid-cnn">
+        <div class="card cnn-stage">
+          <div class="card-header">
+            <h3>1. Input Image (6×6)</h3>
+            <span class="hint">Click cell to toggle 0 / 10</span>
+          </div>
+          <div id="cnn-input-grid" class="pixel-grid grid-6"></div>
+        </div>
+
+        <div class="card cnn-stage kernel-stage">
+          <div class="card-header">
+            <h3>2. Filter Kernel (3×3)</h3>
+            <span class="hint">Editable (-9 to 9)</span>
+          </div>
+          <div id="cnn-kernel-grid" class="kernel-grid"></div>
+          <div class="step-badge" id="cnn-step-label">Window Position: (0, 0)</div>
+        </div>
+
+        <div class="card cnn-stage">
+          <div class="card-header">
+            <h3>3. Feature Map (4×4)</h3>
+            <span class="hint">Click any cell to inspect</span>
+          </div>
+          <div id="cnn-feature-grid" class="pixel-grid grid-4"></div>
+        </div>
+
+        <div class="card cnn-stage">
+          <div class="card-header">
+            <h3>4. Max-Pooling (2×2)</h3>
+            <span class="hint">Pool 2×2, Stride 2</span>
+          </div>
+          <div id="cnn-pool-grid" class="pixel-grid grid-2"></div>
+        </div>
+      </div>
+
+      <div class="card math-card">
+        <h3>Active Receptive Field Dot-Product Inspector</h3>
+        <pre id="cnn-math" class="math-box"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Open Educational Resource · Runs 100% client-side in the browser · Zero student data collected or stored.</p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
